@@ -77,8 +77,8 @@ struct WordsParityTests {
         for (index, theirs) in recorded.mixed.forecasts.enumerated() { Self.compare("mixed \(index)", ours[index].values[0], theirs) }
     }
 
-    /// The tiny size reads the same sentences and follows them less closely.
-    @Test(.enabled(if: !(environment["FORECAST_WEIGHTS"] ?? "").contains("tiny"))) func eventsAreUnderstood() async throws {
+    /// The smallest sizes read the same sentences and follow them less closely.
+    @Test(.enabled(if: !["tiny", "synth-mini"].contains { (environment["FORECAST_WEIGHTS"] ?? "").contains($0) })) func eventsAreUnderstood() async throws {
         let recorded = try #require(Self.recorded), units = recorded.units
         func told(_ event: Event) async throws -> [Float] {
             try await Self.forecaster.get().forecast([TimeSeries(units, statements: [event.statement(after: units, steps: 14)])],

@@ -24,12 +24,14 @@ struct EncoderBlock {
         forward = try FeedForward(layers[2], config)
     }
 
-    /// With `last`, only that many positions at the end come out: all the forecast needs of the final block.
-    func callAsFunction(_ x: MLXArray, _ view: AttentionView, last: Int? = nil) -> MLXArray {
+    /// - Parameters:
+    ///   - isFinal: the final block, which compares the rows by what came in, not by what it made of them.
+    ///   - last: only that many positions at the end come out: all the forecast needs of the final block.
+    func callAsFunction(_ x: MLXArray, _ view: AttentionView, isFinal: Bool, last: Int? = nil) -> MLXArray {
         var y = (last.map { x[0..., (x.dim(1) - $0)..., 0...] } ?? x)
             + time(timeScale(x), mask: view.timeMask, length: view.timeLength, rotation: view.time, last: last)
         if let groupMask = view.groupMask, let groupLength = view.groupLength {
-            let angles = phase(last == nil ? y : x, known: view.knownPatches, offset: view.prefix)
+            let angles = phase(isFinal ? x : y, known: view.knownPatches, offset: view.prefix)
             let from = x.dim(1) - (last ?? x.dim(1))
             let across = y.transposed(1, 0, 2)
             y = (across + group(groupScale(across), mask: groupMask[from...], length: groupLength[from...],

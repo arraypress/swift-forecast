@@ -66,6 +66,12 @@ struct ForecastNetwork {
         return nested(cummax(one, axis: 1).expandedDimensions(axis: 2))
     }
 
+    /// `[row][position][width]`: the patches of the past, the divider and the patches ahead; and each row's scale.
+    func vectors(_ input: NetworkInput) -> ([[[Float]]], [RowScale]) {
+        let scales = rowScales(input)
+        return (nested(encode(input, scales, everywhere: true)), scales)
+    }
+
     /// The levels, never crossing: the middle, and steps away from it that cannot be negative.
     private func monotone(_ x: MLXArray) -> MLXArray {
         let center = x[0..., middle..<(middle + 1)]
@@ -109,8 +115,8 @@ struct ForecastNetwork {
         }
     }
 
-    /// The forecast's tokens, `[rows, patches, model width]`.
-    private func encode(_ input: NetworkInput, _ scales: [RowScale]) -> MLXArray {
+    /// The forecast's tokens, `[rows, patches, model width]`, or with `everywhere` the past's as well.
+    private func encode(_ input: NetworkInput, _ scales: [RowScale], everywhere: Bool = false) -> MLXArray {
         let rows = input.batch.rows.count
         let patches = PatchLayout(input, scales, patch: config.chronos_config.input_patch_size,
                                   timeScale: config.chronos_config.time_encoding_scale ?? config.chronos_config.context_length,
@@ -141,8 +147,9 @@ struct ForecastNetwork {
                                  prefix: inFront, patches: input.patches, config)
         var x = concatenated(parts, axis: 1)
         for (index, block) in blocks.enumerated() {
-            x = block(x, view, last: index == blocks.count - 1 ? input.patches : nil)
+            let isFinal = index == blocks.count - 1
+            x = block(x, view, isFinal: isFinal, last: isFinal && !everywhere ? input.patches : nil)
         }
-        return scale(x)
+        return scale(everywhere ? x[0..., inFront...] : x)
     }
 }

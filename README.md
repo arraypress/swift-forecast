@@ -49,9 +49,16 @@ others poorly: Amazon lists them in
   120 to 40, it stopped at 55.
 - A change by a percentage was out by 6 to 8% on average, on four weekly series with changes of +50% and -30%, against 27 to 29% when
   not told. A lasting rise flattens the weekly pattern somewhat.
-- The tiny size follows less closely: it failed two of the six events in `WordsParityTests` that small and base passed.
+- The smallest sizes follow less closely: of the six events in `WordsParityTests`, tiny failed two and synth-mini one. Mini and
+  every size from small up passed them all; synth-tiny was not tried.
 - It takes up to 1,024 steps, without totals, and as Amazon does it, without `crossLearning`, `symmetricAveraging`,
   `trendDifferencing` or `contextUpsampling`.
+
+`vectors(of:)` gives what the model makes of a series before it forecasts, a vector for each 16 steps, for comparing or grouping series.
+Amazon calls it `embed`. Vectors compare only within one size.
+
+Not here: training (Amazon's code refuses it too), and Amazon's translator, which sends free text to a cloud language model to be turned
+into statements.
 
 ## Two things of our own
 
@@ -79,12 +86,12 @@ The range from the 0.1 to the 0.9 level should hold 80% of what happens; with sm
 ## Checked against Amazon's code
 
 16 cases cover every option: gaps, trends, words, several targets, related columns, totals, and 1,100 steps ahead. The largest
-difference from their forecasts on the CPU in 32-bit floats, as a share of the forecast's size, was 0.001% in 15 of them and 0.03% in
-the longest, where later passes build on earlier ones. Checked at sizes tiny, small, base and synth-tiny. Reproduce with
+difference from their forecasts on the CPU in 32-bit floats, as a share of the forecast's size, was under 0.01% in 15 of them and 0.03% in
+the longest, where later passes build on earlier ones. Checked at all ten sizes. Reproduce with
 `Tools/reference.py` and `ParityTests`.
 
 12 more cover statements: shifts, a peak, a drift, seasons, limits, several at once, about a related column, about one of two targets,
-and with only one of two series told anything. The largest difference was 0.005%. Checked at sizes tiny, small and base, with `Tools/reference_words.py`
+and with only one of two series told anything. The largest difference was 0.005%. Checked at all ten sizes, with `Tools/reference_words.py`
 and `WordsParityTests`.
 
 ## Weights
