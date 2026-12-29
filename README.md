@@ -91,8 +91,10 @@ the longest, where later passes build on earlier ones. Checked at all ten sizes.
 `Tools/reference.py` and `ParityTests`.
 
 12 more cover statements: shifts, a peak, a drift, seasons, limits, several at once, about a related column, about one of two targets,
-and with only one of two series told anything. The largest difference was 0.005%. Checked at all ten sizes, with `Tools/reference_words.py`
+and with only one of two series told anything. The largest difference was 0.006%. Checked at all ten sizes, with `Tools/reference_words.py`
 and `WordsParityTests`.
+
+The vectors were within 0.004% at small and base (`Tools/reference_vectors.py`, `VectorParityTests`).
 
 ## Weights
 
