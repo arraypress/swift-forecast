@@ -1,0 +1,11 @@
+swift-forecast is MIT-licensed (see LICENSE).
+
+It is a rewrite in Swift, for MLX, of Chronos-3 from chronos-forecasting:
+
+    Chronos: Pretrained models for time series forecasting
+    Copyright Amazon.com, Inc. or its affiliates
+    https://github.com/amazon-science/chronos-forecasting
+    Apache License 2.0 (LICENSES/chronos-forecasting-Apache-2.0.txt)
+
+The weights are Amazon's and are not in this repository: huggingface.co/amazon/chronos-3-small and
+its sibling sizes, Apache License 2.0.
