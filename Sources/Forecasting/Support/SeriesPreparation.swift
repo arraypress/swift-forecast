@@ -46,7 +46,8 @@ enum SeriesPreparation {
         var rows = series.targets
         var future = series.targets.map { _ in [Float](repeating: .nan, count: steps) }
         let byName = series.related.sorted { $0.name < $1.name }
-        for column in byName.filter({ $0.future == nil }) + byName.filter({ $0.future != nil }) {
+        let ordered = byName.filter { $0.future == nil } + byName.filter { $0.future != nil }
+        for column in ordered {
             let encoded = try encode(column, targets: series.targets, words: words[column.name] ?? [])
             guard encoded.past.count == length else {
                 throw ForecastError.badInput("\(column.name) has \(encoded.past.count) past values, not \(length)")
@@ -58,7 +59,7 @@ enum SeriesPreparation {
             future.append(encoded.future ?? [Float](repeating: .nan, count: steps))
         }
         return PreparedSeries(rows: rows.map { Array($0.suffix(contextLength)) }, future: future,
-                              targetCount: series.targets.count)
+                              targetCount: series.targets.count, names: series.targets.indices.map { series.targetNames.indices.contains($0) ? series.targetNames[$0] : nil } + ordered.map(\.name))
     }
 
     private static func encode(_ column: RelatedColumn, targets: [[Float]],

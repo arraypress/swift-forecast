@@ -30,7 +30,28 @@ for a stretch: its sum, highest or lowest) and `aggregationSteps`, `crossLearnin
 
 Amazon turns `trendDifferencing` on for steps of a day or more: `StepRule.isDailyOrSlower` says when.
 
-Chronos-3 can also be told things in plain words. The network here reads them, but turning sentences into its input is not built yet.
+## Telling it what you know
+
+The numbers don't show that a shop will be shut next week. Chronos-3 can be told, in sentences:
+
+```swift
+let forecaster = try Forecaster(folder: folder, sentenceReader: reader)     // reader: Qwen3-Embedding-0.6B
+let shut = Event.level(0, from: 4, until: 6).statement(after: sales, steps: 30)   // steps ahead, from 0
+let next = try await forecaster.forecast([TimeSeries(sales, statements: [shut])], options: ForecastOptions(steps: 30))[0]
+```
+
+`Event` writes the common ones: a `level` or a percentage `change` for a while or for good, a one-step `peak`, a `drift` to a value, a
+`floor` and a `ceiling`. `Statement` takes any sentence, about any column. But the model was trained on fixed sentence forms and reads
+others poorly: Amazon lists them in
+[system.md](https://github.com/amazon-science/chronos-forecasting/blob/main/src/chronos/chronos3/text/prompts/v1/system.md).
+
+- A value that must hold, a floor or a ceiling is followed closely; a drift only part of the way. In one test, told to slide from about
+  120 to 40, it stopped at 55.
+- A change by a percentage was out by 6 to 8% on average, on four weekly series with changes of +50% and -30%, against 27 to 29% when
+  not told. A lasting rise flattens the weekly pattern somewhat.
+- The tiny size follows less closely: it failed two of the six events in `WordsParityTests` that small and base passed.
+- It takes up to 1,024 steps, without totals, and as Amazon does it, without `crossLearning`, `symmetricAveraging`,
+  `trendDifferencing` or `contextUpsampling`.
 
 ## Two things of our own
 
@@ -62,6 +83,10 @@ difference from their forecasts on the CPU in 32-bit floats, as a share of the f
 the longest, where later passes build on earlier ones. Checked at sizes tiny, small, base and synth-tiny. Reproduce with
 `Tools/reference.py` and `ParityTests`.
 
+12 more cover statements: shifts, a peak, a drift, seasons, limits, several at once, about a related column, about one of two targets,
+and with only one of two series told anything. The largest difference was 0.005%. Checked at sizes tiny, small and base, with `Tools/reference_words.py`
+and `WordsParityTests`.
+
 ## Weights
 
 Amazon's own files need no conversion. Sizes: tiny (50 MB), mini (93 MB), small (311 MB), base (947 MB), large (3 GB), and the same
@@ -69,6 +94,7 @@ five as `chronos-3-synth-…`, trained only on made-up series.
 
 ```sh
 hf download amazon/chronos-3-small config.json model.safetensors --local-dir model
+hf download Qwen/Qwen3-Embedding-0.6B config.json model.safetensors vocab.json merges.txt --local-dir reader   # only for statements
 ```
 
 ## Licence

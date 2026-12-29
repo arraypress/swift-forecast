@@ -48,7 +48,7 @@ extension Forecaster {
     }
 
     /// Never below zero, whole, or nothing at all: whatever the past always was.
-    private func tidied(_ forecast: [[Float]], _ row: [Float], _ options: ForecastOptions) -> [[Float]] {
+    func tidied(_ forecast: [[Float]], _ row: [Float], _ options: ForecastOptions) -> [[Float]] {
         let known = row.filter { !$0.isNaN }
         if options.zeroWhenEmpty, !row.contains(where: \.isFinite) { return forecast.map { $0.map { _ in 0 } } }
         let floor = options.clipNonnegative && known.allSatisfy { $0 >= 0 }

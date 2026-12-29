@@ -11,6 +11,7 @@ import MLX
 /// Forecasts numbers from their own past, on this Mac.
 ///
 /// One forecast runs at a time. The model is read from a folder holding its `config.json` and `model.safetensors`.
+/// To be told things in words it needs a second model, which reads sentences.
 public actor Forecaster {
 
     let network: ForecastNetwork
@@ -22,8 +23,16 @@ public actor Forecaster {
     /// The most steps ahead it forecasts in one pass.
     public nonisolated let stepsPerPass: Int
     let patch: Int
+    /// Reads statements; loaded with the first one.
+    var reader: SentenceReader?
+    let readerFolder: URL?
 
-    public init(folder: URL) throws {
+    /// - Parameters:
+    ///   - folder: a size of Chronos-3.
+    ///   - sentenceReader: Qwen3-Embedding-0.6B: its `config.json`, `model.safetensors`, `vocab.json` and `merges.txt`.
+    ///     Needed only for series with statements.
+    public init(folder: URL, sentenceReader: URL? = nil) throws {
+        readerFolder = sentenceReader
         let settings = folder.appending(path: "config.json")
         guard FileManager.default.fileExists(atPath: settings.path) else { throw ForecastError.fileMissing(settings.path) }
         let config: ModelConfiguration
@@ -43,6 +52,10 @@ public actor Forecaster {
         let covered = try options.coveredSteps(stepsPerPass: stepsPerPass)
         let prepared = try SeriesPreparation.prepare(series, steps: options.steps,
                                                      contextLength: min(options.contextLength ?? contextLength, contextLength))
+        if series.contains(where: { !$0.statements.isEmpty }) {
+            guard covered == nil else { throw ForecastError.badOption("a sum, highest or lowest cannot take statements into account") }
+            return try forecastTold(series, prepared, options: options)
+        }
         var order = Array(prepared.indices)
         if !options.crossLearning, prepared.reduce(0, { $0 + $1.rows.count }) > options.batchSize {
             // Rows of like length together waste the least room.

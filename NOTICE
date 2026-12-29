@@ -9,3 +9,6 @@ It is a rewrite in Swift, for MLX, of Chronos-3 from chronos-forecasting:
 
 The weights are Amazon's and are not in this repository: huggingface.co/amazon/chronos-3-small and
 its sibling sizes, Apache License 2.0.
+
+Statements are read through Qwen3-Embedding-0.6B by the Qwen team, whose weights are not in this
+repository either: huggingface.co/Qwen/Qwen3-Embedding-0.6B, Apache License 2.0.

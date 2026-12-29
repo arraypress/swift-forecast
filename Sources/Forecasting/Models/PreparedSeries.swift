@@ -10,4 +10,6 @@ struct PreparedSeries: Sendable {
     var rows: [[Float]]
     var future: [[Float]]
     let targetCount: Int
+    /// The rows' names, where they have one.
+    let names: [String?]
 }
